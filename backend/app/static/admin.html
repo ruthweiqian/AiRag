@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiRag Admin Console</title>
+  <style>
+    :root {
+      --bg: #f3f7f2;
+      --bg2: #e7efe5;
+      --card: #ffffff;
+      --text: #1d2a22;
+      --sub: #4b5e52;
+      --line: #d6e1d4;
+      --primary: #1f7a4f;
+      --warn: #a55622;
+      --danger: #a82222;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 0%, #d9ebdd 0, transparent 42%),
+        radial-gradient(circle at 100% 0%, #d1e9dc 0, transparent 35%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    .hero { margin-bottom: 16px; }
+    .hero h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.3px; }
+    .hero p { margin: 8px 0 0; color: var(--sub); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(17, 40, 26, 0.08);
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 18px; }
+    .muted { color: var(--sub); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6px; vertical-align: top; }
+    th { font-weight: 700; color: #2f4938; background: #f7fbf7; }
+    .chip {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin: 2px 4px 2px 0;
+      border: 1px solid #c8dfcf;
+      background: #eef8f1;
+      color: #24583b;
+      font-size: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    input, select {
+      padding: 9px 10px;
+      border: 1px solid #bfd3c3;
+      border-radius: 8px;
+      background: #fff;
+      min-width: 140px;
+    }
+    button {
+      padding: 9px 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary { background: #5f7968; }
+    button.warn { background: var(--warn); }
+    button.danger { background: var(--danger); }
+    pre {
+      background: #f4f8f3;
+      border: 1px solid #d9e4d8;
+      border-radius: 8px;
+      padding: 10px;
+      white-space: pre-wrap;
+      margin: 10px 0 0;
+      max-height: 160px;
+      overflow: auto;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>AiRag Role & Review Console</h1>
+      <p>角色权限矩阵与删除审核管理（需要管理员身份）</p>
+      <div class="row" style="margin-top:10px;">
+        <button class="secondary" onclick="window.location.href='/'">返回检索页</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>访问令牌</h2>
+      <div class="row">
+        <input id="tokenInput" placeholder="Bearer token（仅填 token 值）" style="flex:1;min-width:300px;" />
+        <button class="secondary" onclick="saveToken()">保存 Token</button>
+      </div>
+      <div class="muted">先在 `/docs` 调用 `/api/auth/login` 获取 token，再粘贴到这里。</div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>角色权限矩阵</h2>
+        <div id="matrixBox" class="muted">加载中...</div>
+        <div class="row">
+          <input id="newRole" placeholder="新角色名" />
+          <button onclick="createRole()">创建角色</button>
+        </div>
+        <div class="row">
+          <input id="roleIdForPerm" placeholder="角色ID" />
+          <input id="permNames" placeholder="权限名，逗号分隔" />
+          <button onclick="grantPerms()">分配权限</button>
+        </div>
+        <div class="row">
+          <input id="deleteRoleId" placeholder="删除角色ID" />
+          <button class="danger" onclick="deleteRole()">删除角色</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>删除审核列表</h2>
+        <div id="reviewBox" class="muted">加载中...</div>
+      </section>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>用户角色操作</h2>
+      <div class="row">
+        <input id="userId" placeholder="用户ID" />
+        <input id="roleName" placeholder="角色名（如 uploader）" />
+        <button onclick="assignRole()">分配角色</button>
+        <button class="warn" onclick="revokeRole()">撤销角色</button>
+      </div>
+      <div class="row">
+        <input id="permissionId" placeholder="删除权限ID" />
+        <button class="danger" onclick="deletePermission()">删除权限</button>
+      </div>
+      <pre id="log"></pre>
+    </div>
+  </div>
+
+  <script>
+    const API = "/api/admin";
+    const tokenInput = document.getElementById("tokenInput");
+    const logBox = document.getElementById("log");
+    tokenInput.value = localStorage.getItem("airag_admin_token") || "";
+
+    function saveToken() {
+      localStorage.setItem("airag_admin_token", tokenInput.value.trim());
+      log("Token saved.");
+      refreshAll();
+    }
+    function log(msg) {
+      logBox.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + logBox.textContent;
+    }
+    async function req(path, options = {}) {
+      const token = tokenInput.value.trim();
+      const headers = options.headers || {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (!headers["Content-Type"] && options.body) headers["Content-Type"] = "application/json";
+      const res = await fetch(path, { ...options, headers });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`${res.status} ${txt}`);
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    async function refreshMatrix() {
+      const data = await req(`${API}/roles-matrix`);
+      const box = document.getElementById("matrixBox");
+      const permNames = data.permissions || [];
+      const permissionIds = data.permission_ids || {};
+      const rolePermSetMap = {};
+      for (const r of data.roles) rolePermSetMap[r.role_id] = new Set(r.permissions || []);
+
+      const headerCells = permNames.map(p => `<th>${p}</th>`).join("");
+      const rows = data.roles.map(r => {
+        const cells = permNames.map(p => {
+          const checked = rolePermSetMap[r.role_id].has(p) ? "checked" : "";
+          const pid = permissionIds[p];
+          return `<td style="text-align:center;"><input type="checkbox" ${checked} onchange="toggleRolePerm(${r.role_id}, ${pid}, this.checked)" /></td>`;
+        }).join("");
+        return `<tr><td>${r.role_id}</td><td>${r.role_name}</td>${cells}</tr>`;
+      }).join("");
+      box.innerHTML = `
+        <div class="muted" style="margin-bottom:8px;">直接勾选可增删角色权限（实时生效）。</div>
+        <table>
+          <thead><tr><th>ID</th><th>角色</th>${headerCells}</tr></thead>
+          <tbody>${rows || "<tr><td colspan='99'>暂无数据</td></tr>"}</tbody>
+        </table>`;
+    }
+
+    async function toggleRolePerm(roleId, permissionId, checked) {
+      try {
+        if (checked) {
+          await req(`${API}/roles/${roleId}/permissions/${permissionId}`, { method: "POST" });
+          log(`Granted permission ${permissionId} to role ${roleId}`);
+        } else {
+          await req(`${API}/roles/${roleId}/permissions/${permissionId}`, { method: "DELETE" });
+          log(`Revoked permission ${permissionId} from role ${roleId}`);
+        }
+      } catch (e) {
+        log(`Toggle failed: ${e.message}`);
+      } finally {
+        refreshMatrix();
+      }
+    }
+
+    async function refreshDeleteReviews() {
+      const data = await req(`${API}/delete-requests`);
+      const box = document.getElementById("reviewBox");
+      const rows = data.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.document_id}</td>
+          <td>${r.requested_by_user_id}</td>
+          <td>${r.reason || ""}</td>
+          <td>
+            <button onclick="reviewDelete(${r.id},true)">通过</button>
+            <button class="warn" onclick="reviewDelete(${r.id},false)">拒绝</button>
+          </td>
+        </tr>`).join("");
+      box.innerHTML = `
+        <table>
+          <thead><tr><th>申请ID</th><th>文档ID</th><th>申请人</th><th>原因</th><th>操作</th></tr></thead>
+          <tbody>${rows || "<tr><td colspan='5'>暂无待审核</td></tr>"}</tbody>
+        </table>`;
+    }
+
+    async function reviewDelete(id, approve) {
+      await req(`${API}/delete-requests/${id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ approve })
+      });
+      log(`Delete request ${id} reviewed: ${approve ? "approved" : "rejected"}`);
+      refreshDeleteReviews();
+    }
+
+    async function createRole() {
+      const roleName = document.getElementById("newRole").value.trim();
+      if (!roleName) return;
+      await req(`${API}/roles`, { method: "POST", body: JSON.stringify({ role_name: roleName }) });
+      log(`Role created: ${roleName}`);
+      refreshMatrix();
+    }
+
+    async function grantPerms() {
+      const roleId = document.getElementById("roleIdForPerm").value.trim();
+      const perms = document.getElementById("permNames").value.split(",").map(v => v.trim()).filter(Boolean);
+      if (!roleId || perms.length === 0) return;
+      await req(`${API}/roles/${roleId}/permissions`, {
+        method: "POST",
+        body: JSON.stringify({ permission_names: perms })
+      });
+      log(`Permissions granted to role ${roleId}: ${perms.join(", ")}`);
+      refreshMatrix();
+    }
+
+    async function assignRole() {
+      const userId = document.getElementById("userId").value.trim();
+      const roleName = document.getElementById("roleName").value.trim();
+      if (!userId || !roleName) return;
+      await req(`${API}/users/${userId}/roles`, {
+        method: "POST",
+        body: JSON.stringify({ role_name: roleName })
+      });
+      log(`Role ${roleName} assigned to user ${userId}`);
+    }
+
+    async function revokeRole() {
+      const userId = document.getElementById("userId").value.trim();
+      const roleName = document.getElementById("roleName").value.trim();
+      if (!userId || !roleName) return;
+      await req(`${API}/users/${userId}/roles/${roleName}`, { method: "DELETE" });
+      log(`Role ${roleName} revoked from user ${userId}`);
+    }
+
+    async function deleteRole() {
+      const roleId = document.getElementById("deleteRoleId").value.trim();
+      if (!roleId) return;
+      await req(`${API}/roles/${roleId}`, { method: "DELETE" });
+      log(`Role ${roleId} deleted`);
+      refreshMatrix();
+    }
+
+    async function deletePermission() {
+      const permissionId = document.getElementById("permissionId").value.trim();
+      if (!permissionId) return;
+      await req(`${API}/permissions/${permissionId}`, { method: "DELETE" });
+      log(`Permission ${permissionId} deleted`);
+      refreshMatrix();
+    }
+
+    async function refreshAll() {
+      try {
+        await Promise.all([refreshMatrix(), refreshDeleteReviews()]);
+      } catch (e) {
+        log(`Load failed: ${e.message}`);
+      }
+    }
+    refreshAll();
+  </script>
+</body>
+</html>

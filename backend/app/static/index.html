@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>企业AI知识库</title>
+  <style>
+    :root {
+      --sidebar: #202123;
+      --main: #343541;
+      --panel: #444654;
+      --input: #40414f;
+      --menu: #2a2b32;
+      --text: rgba(255, 255, 255, 0.95);
+      --text2: rgba(255, 255, 255, 0.6);
+      --text3: rgba(255, 255, 255, 0.4);
+      --line: rgba(255, 255, 255, 0.1);
+      --hover: rgba(255, 255, 255, 0.1);
+      --hover2: rgba(255, 255, 255, 0.2);
+      --green: #10a37f;
+      --purple: #5436da;
+      --danger: #dc4444;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--main); color: var(--text); }
+    body { font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .app { height: 100%; display: grid; grid-template-columns: 256px 1fr; }
+    .sidebar { background: var(--sidebar); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .main { background: var(--main); display: flex; flex-direction: column; min-width: 0; }
+    .side-top { padding: 12px; border-bottom: 1px solid var(--line); }
+    .btn {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 10px;
+      cursor: pointer;
+      text-align: left;
+      font-weight: 600;
+    }
+    .btn:hover { background: var(--hover2); }
+    .menu { padding: 10px; overflow: auto; }
+    .nav-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 10px;
+      text-align: left;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .nav-item:hover, .nav-item.active { background: var(--hover); }
+    .history-title { font-size: 12px; color: var(--text2); margin: 10px 10px 6px; }
+    .history-item {
+      padding: 8px 10px; margin: 0 0 4px; border-radius: 8px; background: transparent; cursor: pointer;
+      display: grid; grid-template-columns: 1fr auto; gap: 6px;
+    }
+    .history-item:hover { background: var(--hover); }
+    .history-item .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+    .history-item .d { color: var(--text2); font-size: 11px; }
+    .side-user { margin-top: auto; padding: 10px; border-top: 1px solid var(--line); position: relative; }
+    .user-line {
+      display: grid; grid-template-columns: 32px 1fr 16px; gap: 8px; align-items: center;
+      padding: 8px; border-radius: 8px; cursor: pointer;
+    }
+    .user-line:hover { background: var(--hover); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #4d8cff, #7a4dff); font-weight: 700; font-size: 13px;
+    }
+    .uname { font-size: 13px; font-weight: 700; }
+    .urole { font-size: 11px; color: var(--text2); }
+    .dropdown {
+      position: absolute; left: 10px; right: 10px; bottom: 56px; background: var(--menu);
+      border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: none;
+    }
+    .dropdown.open { display: block; }
+    .drop-item { padding: 10px; cursor: pointer; font-size: 13px; }
+    .drop-item:hover { background: var(--hover); }
+    .content { flex: 1; min-height: 0; display: none; }
+    .content.active { display: flex; flex-direction: column; min-height: 0; }
+    .chat-scroll { flex: 1; overflow: auto; }
+    .chat-wrap { max-width: 768px; margin: 0 auto; padding: 20px 16px 120px; }
+    .msg { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 14px 12px; border-radius: 10px; margin-bottom: 12px; }
+    .msg.ai { background: #444654; }
+    .msg.user { background: #343541; }
+    .msg-avatar {
+      width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    }
+    .msg.ai .msg-avatar { background: #10a37f; }
+    .msg.user .msg-avatar { background: #5436da; }
+    .sources { margin-top: 8px; }
+    .sources .st { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+    .source-card {
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 6px; background: #343541;
+      font-size: 12px;
+    }
+    .composer { border-top: 1px solid var(--line); padding: 12px 16px; }
+    .composer-inner { max-width: 768px; margin: 0 auto; }
+    .input-box {
+      display: grid; grid-template-columns: 36px 1fr 36px; gap: 8px; align-items: end;
+      background: var(--input); border: 1px solid var(--line); border-radius: 12px; padding: 8px;
+    }
+    .icon-btn {
+      width: 32px; height: 32px; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; border-radius: 8px; cursor: pointer;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    textarea {
+      width: 100%; min-height: 30px; max-height: 110px; resize: none; border: 0; outline: 0;
+      background: transparent; color: #fff; font: inherit; line-height: 1.4;
+    }
+    textarea::placeholder { color: rgba(255, 255, 255, 0.4); }
+    .tip { text-align: center; color: var(--text3); font-size: 12px; margin-top: 8px; }
+    .page { max-width: 1040px; margin: 0 auto; padding: 18px 16px 24px; width: 100%; overflow: auto; }
+    .bar { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-bottom: 14px; align-items: center; }
+    .title { font-size: 24px; font-weight: 800; }
+    .btn-inline {
+      border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,0.1); color:#fff; padding: 8px 10px; cursor: pointer;
+    }
+    .btn-inline.green { background: var(--green); border-color: transparent; }
+    .search {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: #fff; padding: 10px;
+    }
+    .chips { display: flex; gap: 8px; overflow: auto; padding: 8px 0 12px; }
+    .chip { border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 12px; color: var(--text2); cursor: pointer; white-space: nowrap; }
+    .chip.active { background: rgba(255,255,255,0.2); color: #fff; }
+    .list { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .row {
+      display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line);
+    }
+    .row:last-child { border-bottom: none; }
+    .row:hover { background: rgba(255,255,255,0.05); }
+    .ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; }
+    .ic.folder { background: rgba(64,128,255,.2); color: #6aa0ff; }
+    .ic.doc { background: rgba(150,80,255,.2); color: #b18bff; }
+    .meta { color: var(--text2); font-size: 12px; margin-top: 4px; }
+    .ops { display: none; gap: 6px; }
+    .row:hover .ops { display: flex; }
+    .op { border: 0; border-radius: 6px; background: rgba(255,255,255,.1); color: #fff; padding: 5px 8px; cursor: pointer; font-size: 12px; }
+    .op.d { color: #ff8d8d; }
+    .role-tag { border-radius: 999px; padding: 2px 8px; font-size: 11px; border: 1px solid; }
+    .r-admin { color: #ff9a9a; border-color: rgba(255,120,120,.4); background: rgba(255,120,120,.15); }
+    .r-editor { color: #8ec2ff; border-color: rgba(140,180,255,.4); background: rgba(120,160,255,.15); }
+    .r-view { color: #d0d6de; border-color: rgba(220,220,220,.3); background: rgba(220,220,220,.12); }
+    .login-mask {
+      position: fixed; inset: 0; background: rgba(8, 12, 16, .55); display: grid; place-items: center; z-index: 20;
+    }
+    .login { width: min(420px, 90vw); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    .login h3 { margin: 0 0 8px; }
+    .login p { margin: 0 0 12px; color: var(--text2); font-size: 13px; }
+    .login input {
+      width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--input); color:#fff; padding: 9px; margin-bottom: 8px;
+    }
+    .hide { display: none !important; }
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; inset: 0 auto 0 0; width: 256px; transform: translateX(-100%); transition: transform .2s; z-index: 10; }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loginMask" class="login-mask">
+    <div class="login">
+      <h3>登录企业AI知识库</h3>
+      <p>根据权限展示可用功能模块</p>
+      <input id="loginUser" placeholder="用户名" />
+      <input id="loginPass" type="password" placeholder="密码" />
+      <button class="btn" onclick="login()">登录</button>
+      <div id="loginMsg" style="margin-top:8px;color:var(--text2);font-size:12px;"></div>
+    </div>
+  </div>
+
+  <div class="app">
+    <aside id="sidebar" class="sidebar">
+      <div class="side-top">
+        <button class="btn" onclick="newChat()">+ 新对话</button>
+      </div>
+      <div class="menu">
+        <button class="nav-item active" data-view="chat" onclick="switchView('chat', this)">💬 对话</button>
+        <button class="nav-item" data-view="kb" onclick="switchView('kb', this)">🗄️ 知识库</button>
+        <button id="userMenuEntry" class="nav-item hide" data-view="users" onclick="switchView('users', this)">👥 用户管理</button>
+        <button class="nav-item" data-view="settings" onclick="switchView('settings', this)">⚙️ 设置</button>
+        <div id="historyWrap">
+          <div class="history-title">历史对话</div>
+          <div class="history-item"><div class="t">产品知识库查询</div><div class="d">今天</div></div>
+          <div class="history-item"><div class="t">技术文档问答</div><div class="d">昨天</div></div>
+          <div class="history-item"><div class="t">客户案例分析</div><div class="d">本周</div></div>
+        </div>
+      </div>
+      <div class="side-user">
+        <div class="user-line" onclick="toggleUserDrop()">
+          <div id="userAvatar" class="avatar">管</div>
+          <div>
+            <div id="userName" class="uname">管理员</div>
+            <div id="userRole" class="urole">超级管理员</div>
+          </div>
+          <div style="color:var(--text2)">⌄</div>
+        </div>
+        <div id="userDrop" class="dropdown">
+          <div class="drop-item" onclick="logout()">退出登录</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="chatView" class="content active">
+        <div class="chat-scroll">
+          <div id="chatMessages" class="chat-wrap"></div>
+        </div>
+        <div class="composer">
+          <div class="composer-inner">
+            <div class="input-box">
+              <button class="icon-btn" title="附件">📎</button>
+              <textarea id="chatInput" placeholder="输入您的问题..."></textarea>
+              <button id="sendBtn" class="icon-btn" title="发送" onclick="sendChat()">➤</button>
+            </div>
+            <div class="tip">AI可能会产生错误信息，请注意核实重要内容</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="kbView" class="content">
+        <div class="page">
+          <div class="bar">
+            <div class="title">知识库管理</div>
+            <div id="kbActions" style="display:flex;gap:8px;">
+              <button class="btn-inline" onclick="triggerFilePick()">⬆ 上传文档</button>
+              <button class="btn-inline green">＋ 新建文件夹</button>
+            </div>
+          </div>
+          <div id="uploadInline" style="display:none;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);">
+            <div style="display:grid;grid-template-columns:1fr 180px auto;gap:8px;">
+              <input id="uploadCategory" class="search" placeholder="选择分类，如 产品/技术/人力资源/财务/运营" />
+              <input id="uploadVersion" class="search" value="v1" />
+              <button class="btn-inline green" onclick="submitPickedFile()">提交上传</button>
+            </div>
+            <div id="uploadFileName" style="margin-top:8px;color:var(--text2);font-size:12px;">未选择文件</div>
+          </div>
+          <input id="hiddenFile" type="file" accept=".md,.markdown,.txt" class="hide" />
+          <input id="kbSearch" class="search" placeholder="搜索知识库..." oninput="renderKnowledge()" />
+          <div id="kbChips" class="chips"></div>
+          <div id="kbList" class="list"></div>
+        </div>
+      </section>
+
+      <section id="usersView" class="content">
+        <div class="page">
+          <div class="bar">
+            <div class="title">用户与权限管理</div>
+            <button class="btn-inline green">👤 邀请用户</button>
+          </div>
+          <div class="bar" style="grid-template-columns:1fr 220px;">
+            <input id="userSearch" class="search" placeholder="搜索用户..." oninput="renderUsers()" />
+            <select id="roleFilter" class="search" onchange="renderUsers()">
+              <option value="">全部角色</option>
+              <option value="超级管理员">超级管理员</option>
+              <option value="编辑者">编辑者</option>
+              <option value="查看者">查看者</option>
+            </select>
+          </div>
+          <div id="userList" class="list"></div>
+          <div style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px;">
+            <div style="font-weight:700;margin-bottom:8px;">权限说明</div>
+            <div style="display:grid;gap:8px;">
+              <div>🛡️ 超级管理员：查看/编辑/删除内容，管理用户，系统设置</div>
+              <div>✏️ 编辑者：查看公开和受限内容，创建与编辑内容，上传文档</div>
+              <div>👁️ 查看者：查看公开内容，搜索知识库</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="settingsView" class="content">
+        <div class="page">
+          <div class="title">设置</div>
+          <div style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;">
+            <div style="font-weight:700;">系统信息</div>
+            <div style="color:var(--text2);margin-top:6px;font-size:13px;">模型提供商、检索策略、权限策略由后端配置统一管理。</div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn-inline" onclick="window.open('/docs','_blank')">打开API文档</button>
+            <button class="btn-inline" onclick="window.open('/admin-ui','_blank')">打开管理控制台</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API = "/api";
+    const TOKEN_KEY = "airag_token_v3";
+    let me = null;
+    let knowledge = [];
+    let users = [];
+    let kbCategory = "全部";
+    let currentConversationId = null;
+    let selectedUploadFile = null;
+
+    function t() { return localStorage.getItem(TOKEN_KEY) || ""; }
+    function setT(v) { localStorage.setItem(TOKEN_KEY, v); }
+    function clearT() { localStorage.removeItem(TOKEN_KEY); }
+    function hdr(json=true) {
+      const h = {};
+      if (json) h["Content-Type"] = "application/json";
+      if (t()) h["Authorization"] = `Bearer ${t()}`;
+      return h;
+    }
+    async function req(path, opts={}) {
+      const res = await fetch(path, { ...opts, headers: { ...(opts.headers||{}), ...hdr(!opts.skipJson) } });
+      const txt = await res.text();
+      if (!res.ok) throw new Error(`${res.status} ${txt}`);
+      return txt ? JSON.parse(txt) : {};
+    }
+    function roleCN() {
+      const roles = me?.roles || [];
+      if (roles.includes("admin")) return "超级管理员";
+      if (roles.includes("uploader") || roles.includes("ingest_reviewer")) return "编辑者";
+      return "查看者";
+    }
+    function isEditor() { return me && (me.roles.includes("admin") || me.roles.includes("uploader") || me.roles.includes("ingest_reviewer")); }
+    function isAdmin() { return me && me.roles.includes("admin"); }
+    function can(perm) { return me && (me.permissions.includes("*") || me.permissions.includes(perm)); }
+
+    function switchView(view, el) {
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      if (el) el.classList.add("active");
+      document.querySelectorAll(".content").forEach(c => c.classList.remove("active"));
+      const target = { chat: "chatView", kb: "kbView", users: "usersView", settings: "settingsView" }[view];
+      document.getElementById(target).classList.add("active");
+      document.getElementById("historyWrap").style.display = view === "chat" ? "block" : "none";
+    }
+    function toggleUserDrop() { document.getElementById("userDrop").classList.toggle("open"); }
+    async function newChat() {
+      try {
+        const r = await req(`${API}/chat/conversations/new`, { method: "POST" });
+        currentConversationId = r.conversation_id;
+        document.getElementById("chatMessages").innerHTML = "";
+        appendAI("已创建新对话。");
+        await loadConversations();
+      } catch (e) {
+        appendAI(`创建对话失败：${e.message}`);
+      }
+    }
+
+    async function login() {
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value;
+      const m = document.getElementById("loginMsg");
+      m.textContent = "登录中...";
+      try {
+        const r = await req(`${API}/auth/login`, { method: "POST", body: JSON.stringify({ username: u, password: p }) });
+        setT(r.access_token);
+        await bootstrap();
+        m.textContent = "";
+        document.getElementById("loginMask").classList.add("hide");
+      } catch (e) {
+        m.textContent = `登录失败：${e.message}`;
+      }
+    }
+    function logout() { clearT(); location.reload(); }
+
+    async function bootstrap() {
+      me = await req(`${API}/auth/me-context`, { method: "GET", skipJson: true });
+      document.getElementById("userName").textContent = me.username;
+      document.getElementById("userRole").textContent = roleCN();
+      document.getElementById("userAvatar").textContent = (me.username || "U").slice(0, 1).toUpperCase();
+      document.getElementById("userMenuEntry").classList.toggle("hide", !isEditor());
+      document.getElementById("kbActions").style.display = isEditor() ? "flex" : "none";
+      // 每次登录创建一个新的会话窗口
+      const c = await req(`${API}/chat/conversations/new`, { method: "POST" });
+      currentConversationId = c.conversation_id;
+      appendAI("您好！我是企业AI知识库助手。我可以帮您查询公司的产品文档、技术规范、流程制度等信息。请问有什么我可以帮您的吗？");
+      await loadConversations();
+      await loadKnowledge();
+      await loadUsers();
+    }
+
+    async function loadConversations() {
+      const rows = await req(`${API}/chat/conversations`, { method: "GET", skipJson: true });
+      const wrap = document.getElementById("historyWrap");
+      const title = `<div class="history-title">历史对话（半年）</div>`;
+      const list = rows.map(r => `<div class="history-item" onclick="openConversation(${r.id})"><div class="t">${r.title || "新对话"}</div><div class="d">${(r.updated_at || "").slice(0,10)}</div></div>`).join("");
+      wrap.innerHTML = title + list;
+    }
+
+    async function openConversation(id) {
+      currentConversationId = id;
+      const rows = await req(`${API}/chat/conversations/${id}/messages`, { method: "GET", skipJson: true });
+      const box = document.getElementById("chatMessages");
+      box.innerHTML = "";
+      for (const m of rows) {
+        if (m.role === "assistant") appendAI(m.content);
+        else if (m.role === "user") appendUser(m.content);
+      }
+    }
+
+    function appendMsg(kind, text, sources=[]) {
+      const wrap = document.getElementById("chatMessages");
+      const row = document.createElement("div");
+      row.className = `msg ${kind}`;
+      const av = kind === "ai" ? "AI" : "我";
+      let srcHtml = "";
+      if (sources.length) {
+        srcHtml = `<div class="sources"><div class="st">引用来源：</div>${sources.map(s => `<div class="source-card"><div>${s.title || s.source_path || "文档片段"}</div><div style="color:var(--text2);margin-top:3px;">${(s.content || "").slice(0, 110)}</div></div>`).join("")}</div>`;
+      }
+      row.innerHTML = `<div class="msg-avatar">${av}</div><div>${text}${srcHtml}</div>`;
+      wrap.appendChild(row);
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+    function appendAI(t, s=[]) { appendMsg("ai", t, s); }
+    function appendUser(t) { appendMsg("user", t); }
+
+    async function sendChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      if (!can("chat_doc")) { appendAI("当前账号无问答权限。"); return; }
+      appendUser(text);
+      input.value = "";
+      try {
+        const data = await req(`${API}/chat`, { method: "POST", body: JSON.stringify({ question: text, top_k: 5, conversation_id: currentConversationId }) });
+        appendAI(data.answer || "(无回复)", data.contexts || []);
+        currentConversationId = data.conversation_id || currentConversationId;
+        await loadConversations();
+      } catch (e) {
+        appendAI(`请求失败：${e.message}`);
+      }
+    }
+
+    async function loadKnowledge() {
+      knowledge = await req(`${API}/dashboard/knowledge-items`, { method: "GET", skipJson: true });
+      renderKbChips();
+      renderKnowledge();
+    }
+    function renderKbChips() {
+      const cats = ["全部", "产品", "技术", "人力资源", "财务", "运营"];
+      const box = document.getElementById("kbChips");
+      box.innerHTML = cats.map(c => `<div class="chip ${kbCategory===c?"active":""}" onclick="pickKbCategory('${c}')">${c}</div>`).join("");
+    }
+    function pickKbCategory(c) { kbCategory = c; renderKbChips(); renderKnowledge(); }
+    function renderKnowledge() {
+      const q = document.getElementById("kbSearch").value.trim().toLowerCase();
+      const box = document.getElementById("kbList");
+      const rows = knowledge.filter(x => (kbCategory==="全部" || x.category===kbCategory) && (!q || (x.name||"").toLowerCase().includes(q)));
+      box.innerHTML = rows.map(x => {
+        const iconClass = x.kind === "folder" ? "folder" : "doc";
+        const iconText = x.kind === "folder" ? "📁" : "📄";
+        const lock = x.security !== "公开" ? "🔒" : "";
+        const meta = `${x.category} • ${x.updated_at} ${x.size ? `• ${x.size}` : ""} • ${x.security}`;
+        const ops = isEditor() ? `<div class="ops"><button class="op">⬇</button><button class="op">✎</button><button class="op d">🗑</button></div>` : `<div class="ops"><button class="op">⬇</button></div>`;
+        return `<div class="row"><div class="ic ${iconClass}">${iconText}</div><div><div>${x.name} ${lock}</div><div class="meta">${meta}</div></div>${ops}</div>`;
+      }).join("") || `<div class="row"><div></div><div>无数据</div><div></div></div>`;
+    }
+    function triggerFilePick() {
+      document.getElementById("hiddenFile").click();
+    }
+    async function submitPickedFile() {
+      if (!selectedUploadFile) {
+        alert("请先选择文件");
+        return;
+      }
+      const category = document.getElementById("uploadCategory").value.trim();
+      if (!category) {
+        alert("请填写上传分类");
+        return;
+      }
+      const version = document.getElementById("uploadVersion").value.trim() || "v1";
+      const fd = new FormData();
+      fd.append("file", selectedUploadFile);
+      fd.append("category", category);
+      fd.append("version", version);
+      try {
+        const res = await fetch(`${API}/ingest/upload-file`, { method: "POST", headers: { Authorization: `Bearer ${t()}` }, body: fd });
+        const txt = await res.text();
+        if (!res.ok) throw new Error(`${res.status} ${txt}`);
+        const data = txt ? JSON.parse(txt) : {};
+        alert(`上传申请成功，document_id=${data.document_id}`);
+        document.getElementById("uploadInline").style.display = "none";
+        selectedUploadFile = null;
+        document.getElementById("uploadFileName").textContent = "未选择文件";
+        await loadKnowledge();
+      } catch (e) {
+        alert(`上传失败：${e.message}`);
+      }
+    }
+
+    async function loadUsers() {
+      users = await req(`${API}/dashboard/users-overview`, { method: "GET", skipJson: true });
+      renderUsers();
+    }
+    function mapRoleTag(roles) {
+      if ((roles||[]).includes("admin")) return `<span class="role-tag r-admin">超级管理员</span>`;
+      if ((roles||[]).includes("uploader") || (roles||[]).includes("ingest_reviewer")) return `<span class="role-tag r-editor">编辑者</span>`;
+      return `<span class="role-tag r-view">查看者</span>`;
+    }
+    function renderUsers() {
+      const q = (document.getElementById("userSearch").value || "").toLowerCase();
+      const rf = document.getElementById("roleFilter").value;
+      const box = document.getElementById("userList");
+      const rows = users.filter(u => {
+        const roleName = (u.roles||[]).includes("admin") ? "超级管理员" : ((u.roles||[]).includes("uploader") || (u.roles||[]).includes("ingest_reviewer") ? "编辑者" : "查看者");
+        return (!q || u.name.toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q)) && (!rf || rf===roleName);
+      });
+      box.innerHTML = rows.map(u => {
+        const inactive = u.status === "未激活" ? `<span class="role-tag r-view">未激活</span>` : "";
+        return `<div class="row">
+          <div class="avatar">${(u.name||"U").slice(0,1)}</div>
+          <div>
+            <div>${u.name} ${mapRoleTag(u.roles)} ${inactive}</div>
+            <div class="meta">✉ ${u.email || "-"} • ${u.department || "-"} • ${u.last_active || "-"}</div>
+          </div>
+          <div class="ops">${isEditor()?`<button class="op">✎</button><button class="op d">🗑</button><button class="op">⋮</button>`:""}</div>
+        </div>`;
+      }).join("") || `<div class="row"><div></div><div>无权限或无用户数据</div><div></div></div>`;
+    }
+
+    document.getElementById("chatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChat();
+      }
+    });
+
+    async function init() {
+      if (!t()) return;
+      try {
+        await bootstrap();
+        document.getElementById("loginMask").classList.add("hide");
+      } catch {
+        clearT();
+      }
+    }
+    document.getElementById("hiddenFile").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      selectedUploadFile = f || null;
+      if (selectedUploadFile) {
+        document.getElementById("uploadInline").style.display = "block";
+        document.getElementById("uploadFileName").textContent = `已选择：${selectedUploadFile.name}`;
+      }
+    });
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+1. users（用户表）
+
+记录员工信息和动态状态，支持权限和入职/离职/调岗管理。
+
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	用户ID	主键
+username	VARCHAR(50)	登录名	唯一，用于系统登录
+full_name	VARCHAR(100)	姓名	显示用
+email	VARCHAR(100)	邮箱	唯一，用于通知和登录
+phone	VARCHAR(20)	手机号	可选，用于通知
+employee_code	VARCHAR(50)	员工工号	可选
+status	VARCHAR(20)	用户状态	active/inactive/on_leave
+department_id	BIGINT	部门ID	外键，关联 departments
+position	VARCHAR(50)	岗位/职务	可多级岗位，如技术岗/操作岗
+level	INT	员工等级	用于权限分级/审批流程
+avatar_url	VARCHAR(255)	用户头像	可选，用于个人中心展示
+created_at	TIMESTAMP	创建时间	用户注册时间
+updated_at	TIMESTAMP	更新时间	用户信息最后修改时间
+2. departments（部门表）
+
+公司部门信息，支持部门树和继承权限。
+
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	部门ID	主键
+name	VARCHAR(100)	部门名称	唯一
+parent_id	BIGINT	上级部门ID	支持部门树结构
+code	VARCHAR(50)	部门代码	可选，用于企业内部编码
+description	TEXT	部门描述	可选说明
+manager_user_id	BIGINT	部门主管ID	外键关联 users
+created_at	TIMESTAMP	创建时间	
+updated_at	TIMESTAMP	更新时间	
+3. roles（角色表）
+
+角色信息，支持继承和多领域扩展。
+
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	角色ID	主键
+role_name	VARCHAR(50)	角色名称	如 admin / quality_manager / viewer
+description	TEXT	角色描述	说明职责范围
+parent_role_id	BIGINT	父角色ID	支持角色继承
+domain	VARCHAR(50)	角色领域	质量/生产/设备等
+level	INT	权限等级	用于审批流程控制
+created_at	TIMESTAMP	创建时间	
+updated_at	TIMESTAMP	更新时间	
+4. permissions（权限表）
+
+系统操作权限定义，可支持多领域和审批。
+
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	权限ID	主键
+permission_name	VARCHAR(50)	权限名称	read_doc/upload_doc/edit_doc/delete_doc
+description	TEXT	权限描述	
+domain	VARCHAR(50)	适用领域	支持垂直领域区分
+requires_approval	BOOLEAN	是否需要审批	某些操作可能需审核
+created_at	TIMESTAMP	创建时间	
+updated_at	TIMESTAMP	更新时间	
+5. user_roles（用户角色关联表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	主键ID	主键
+user_id	BIGINT	用户ID	外键，关联 users
+role_id	BIGINT	角色ID	外键，关联 roles
+project_id	BIGINT	项目ID	可选，用于临时项目分配角色
+assigned_at	TIMESTAMP	分配时间	
+revoked_at	TIMESTAMP	撤销时间	离职/调岗/项目结束自动失效
+6. role_permissions（角色权限关联表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	主键ID	主键
+role_id	BIGINT	角色ID	外键，关联 roles
+permission_id	BIGINT	权限ID	外键，关联 permissions
+domain	VARCHAR(50)	适用领域	可按领域分配权限
+security_level	VARCHAR(20)	安全等级	public/internal/confidential
+valid_from	TIMESTAMP	权限生效时间	可选，支持时间窗
+valid_to	TIMESTAMP	权限截止时间	可选
+created_at	TIMESTAMP	创建时间	
+updated_at	TIMESTAMP	更新时间	
+7. categories（知识分类表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	分类ID	主键
+name	VARCHAR(100)	分类名称	如“基础常识”“生产工艺”
+parent_id	BIGINT	上级分类ID	树形结构
+domain	VARCHAR(50)	所属领域	质量/生产/设备/安全
+description	TEXT	分类描述	可选
+security_level	VARCHAR(20)	安全等级	控制访问权限
+icon	VARCHAR(255)	分类图标	可选前端展示
+sort_order	INT	排序	支持自定义顺序
+created_at	TIMESTAMP	创建时间	
+updated_at	TIMESTAMP	更新时间	
+8. documents（文档元信息表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	文档ID	主键
+name	VARCHAR(255)	文档名称	标题/名称
+category_id	BIGINT	所属分类ID	外键
+domain	VARCHAR(50)	领域	质量/生产/设备
+content_type	VARCHAR(20)	内容类型	text/image/pdf/video/table
+uploader_id	BIGINT	上传用户ID	外键
+status	VARCHAR(20)	文档状态	active/archived/deleted
+security_level	VARCHAR(20)	安全等级	public/internal/confidential
+keywords	VARCHAR(255)	关键字	便于快速检索
+tags	VARCHAR(255)	标签	AI检索/分类辅助
+version_number	INT	当前版本号	可直接记录最新版本
+description	TEXT	文档摘要	用于列表展示
+created_at	TIMESTAMP	上传时间	
+updated_at	TIMESTAMP	更新时间	
+9. document_versions（文档版本表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	版本ID	主键
+document_id	BIGINT	文档ID	外键
+version_number	INT	版本号	
+change_summary	TEXT	修改摘要	
+updated_by	BIGINT	修改人	外键，关联用户
+updated_at	TIMESTAMP	更新时间	
+notes	TEXT	备注	可选，记录特殊说明
+10. document_permissions（文档级权限表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	主键ID	主键
+document_id	BIGINT	文档ID	外键
+role_id	BIGINT	角色ID	外键
+permission_id	BIGINT	权限ID	外键
+user_id	BIGINT	用户ID	可选，单独授权用户
+valid_from	TIMESTAMP	权限生效时间	可选
+valid_to	TIMESTAMP	权限截止时间	可选
+11. user_favorites（用户收藏表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	主键ID	主键
+user_id	BIGINT	用户ID	外键
+document_id	BIGINT	文档ID	外键
+category	VARCHAR(50)	收藏分类	支持收藏夹分组
+tags	VARCHAR(255)	标签	可选
+created_at	TIMESTAMP	收藏时间	
+12. search_history（检索历史）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	主键ID	主键
+user_id	BIGINT	用户ID	外键
+query_text	TEXT	查询文本	
+result_count	INT	检索结果数	
+domain	VARCHAR(50)	检索领域	支持分析不同垂直领域
+created_at	TIMESTAMP	查询时间	
+device	VARCHAR(20)	设备类型	可选：PC/移动端
+13. correction_logs（纠错记录表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	主键ID	主键
+user_id	BIGINT	提交用户ID	外键
+document_id	BIGINT	文档ID	外键
+correction_text	TEXT	纠错内容	
+status	VARCHAR(20)	状态	pending/approved/rejected
+reviewed_by	BIGINT	审核人	外键
+created_at	TIMESTAMP	提交时间	
+resolved_at	TIMESTAMP	处理完成时间	
+14. notifications（消息通知表）
+字段	类型	中文注释	说明/拓展
+id	BIGSERIAL	主键ID	主键
+user_id	BIGINT	用户ID	外键
+type	VARCHAR(50)	通知类型	审核结果/知识更新/评论等
+content	TEXT	通知内容	可存 JSON 支持多种消息结构
+link_url	VARCHAR(255)	跳转链接	点击跳转到文档或详情页
+status	VARCHAR(20)	状态	unread/read
+created_at	TIMESTAMP	创建时间	
+read_at	TIMESTAMP	阅读时间
